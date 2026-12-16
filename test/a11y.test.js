@@ -1,7 +1,7 @@
 // 접근성 테스트 : ARIA, 키보드, focus 이동 / 복원 / trap, ESC
 // 스크린리더 실제 낭독은 자동 검증할 수 없다. 여기서는 스크린리더가 읽는 ARIA 속성만 검증한다.
 import Dialog from "../src/index";
-import { resetDom, key } from "./helpers/dom";
+import { key, resetDom } from "./helpers/dom";
 
 describe("ARIA", () => {
   afterEach(resetDom);

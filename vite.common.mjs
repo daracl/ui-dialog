@@ -1,8 +1,8 @@
+import { readFileSync } from "node:fs";
 // vite 공통 설정 (ui-grid vite.common.mjs · 하네스 templates/reference/vite.common.js 기준)
 // ui-grid 에서 제외한 것 : aggressiveHtmlMinify(html`` 템플릿 전용), uitest 목 API, link-core(core 소스 연결)
 import path from "path";
 import { fileURLToPath } from "url";
-import { readFileSync } from "node:fs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

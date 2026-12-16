@@ -1,7 +1,7 @@
 # npm 자동 배포 (ui-grid .github/workflows/publish-npm.yml 기준)
 # main 에 push 하면 마지막 커밋과 직전 커밋의 package.json version 을 비교해 바뀐 경우에만
 # 설치 → lint → typecheck → test → build → npm publish 를 실행한다. 설정 방법은 docs/NPM_PUBLISH.md.
-# ui-grid 와 다른 점 : 이 저장소는 npm 프로젝트라 yarn 대신 npm 으로 설치 · 실행하고, lint · typecheck 단계를 더했다.
+# 설치 · 검증 · 빌드는 pnpm, 배포(Trusted Publishing)만 npm 으로 한다. ui-grid 와 달리 lint · typecheck 단계를 더했다.
 name: Publish to npm
 
 on:
@@ -22,13 +22,15 @@ jobs:
       changed: ${{ steps.version.outputs.changed }}
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 2
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
+          # packageManager(pnpm) 로 자동 캐시가 켜지면 pnpm 이 없는 이 job 에서 실패하므로 끈다
+          package-manager-cache: false
       - name: Compare package versions with the previous commit
         id: version
         shell: bash
@@ -63,12 +65,20 @@ jobs:
       # 기본값은 OIDC(Trusted Publishing). 호환되지 않는 환경에서만 저장소 변수 NPM_AUTH_MODE 를 token 으로 설정한다.
       NPM_AUTH_MODE: ${{ vars.NPM_AUTH_MODE || 'oidc' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      # Node 를 먼저 준비하고 pnpm 을 설치한다(pnpm/action-setup v6 권장 순서).
+      # setup-node 는 packageManager(pnpm) 를 보고 캐시를 켜는데 그 시점에는 pnpm 이 없어 실패하므로 끄고,
+      # pnpm store 캐시는 pnpm/action-setup 의 cache 로 한다.
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
+          package-manager-cache: false
+      # pnpm 버전은 package.json 의 packageManager 를 따른다
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
       - name: Validate authentication mode
         shell: bash
         run: |
@@ -76,11 +86,13 @@ jobs:
             oidc|token) ;;
             *) echo 'NPM_AUTH_MODE must be oidc or token.' >&2; exit 1 ;;
           esac
-      - name: Set up npm
+      - name: Set up package managers
+        # npm 은 게시 여부 확인과 배포(Trusted Publishing)에만 쓴다
         run: |
           npm install --global npm@11
           node --version
           npm --version
+          pnpm --version
       - name: Check that the version is not published yet
         shell: bash
         env:
@@ -91,16 +103,15 @@ jobs:
             exit 1
           fi
       - name: Install dependencies
-        # package-lock.json 이 .gitignore 대상이라 npm ci 를 쓸 수 없다. lockfile 을 추적하면 npm ci 로 바꾼다.
-        run: npm install --no-audit --no-fund
+        run: pnpm install --frozen-lockfile
       - name: Lint
-        run: npm run lint
+        run: pnpm lint
       - name: Type check
-        run: npm run typecheck
+        run: pnpm run typecheck
       - name: Test
-        run: npx jest --runInBand --ci
+        run: pnpm exec jest --runInBand --ci
       - name: Build
-        run: npm run build
+        run: pnpm run build
       - name: Publish with Trusted Publishing
         if: env.NPM_AUTH_MODE == 'oidc'
         # prepack 의 중복 빌드를 생략한다. 위에서 테스트와 빌드를 완료했다.

@@ -135,7 +135,7 @@ function dialogHiddenElement() {
  */
 function toCssLength(value) {
   if (value === undefined || value === null || value === "") return "";
-  if (typeof value === "number" || /^\d+(\.\d+)?$/.test(String(value))) return value + "px";
+  if (typeof value === "number" || /^\d+(\.\d+)?$/.test(String(value))) return `${value}px`;
   return String(value);
 }
 
@@ -491,7 +491,7 @@ export default class Dialog {
           topVal = 0;
           resizeHeight = dialogHeight + offsetY;
         }
-        dialogElement.style.top = topVal + "px";
+        dialogElement.style.top = `${topVal}px`;
       }
 
       let leftVal = -1;
@@ -501,15 +501,15 @@ export default class Dialog {
           leftVal = 0;
           resizeWidth = dialogWidth + offsetX;
         }
-        dialogElement.style.left = leftVal + "px";
+        dialogElement.style.left = `${leftVal}px`;
       }
 
-      if (moveMode != "b" && moveMode != "t") {
-        dialogElement.style.width = resizeWidth + "px";
+      if (moveMode !== "b" && moveMode !== "t") {
+        dialogElement.style.width = `${resizeWidth}px`;
       }
 
-      if (moveMode != "r" && moveMode != "l") {
-        dialogElement.style.height = resizeHeight + "px";
+      if (moveMode !== "r" && moveMode !== "l") {
+        dialogElement.style.height = `${resizeHeight}px`;
       }
     });
 
@@ -623,8 +623,8 @@ export default class Dialog {
       minY = Math.min(Math.max(e.clientY - offsetY, 0), window.innerHeight - 30);
     }
 
-    this.dialogWrapperElement.style.left = minX + "px";
-    this.dialogWrapperElement.style.top = minY + "px";
+    this.dialogWrapperElement.style.left = `${minX}px`;
+    this.dialogWrapperElement.style.top = `${minY}px`;
   }
 
   /**
@@ -712,7 +712,7 @@ export default class Dialog {
         if (typeof options.title === "string") frame.title = (this.dialogWrapperElement.getAttribute("aria-label") || "").slice(0, 200);
         content.appendChild(frame);
       } else {
-        console.warn("[daracl.dialog] unsafe url blocked : " + url.slice(0, 100));
+        console.warn(`[daracl.dialog] unsafe url blocked : ${url.slice(0, 100)}`);
       }
     } else if (typeof options.template === "function") {
       this.appendHtml(content, options.template(), true);

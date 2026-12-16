@@ -6,11 +6,11 @@ module.exports = {
   testEnvironment: "jest-environment-jsdom",
   testMatch: ["<rootDir>/test/**/*.test.js"],
   transform: {
-    "^.+\.js$": "babel-jest",
+    "^.+\\.js$": "babel-jest",
   },
   moduleNameMapper: {
     // 스타일 import 는 jsdom 에서 의미가 없으므로 빈 모듈로 바꾼다. (SCSS 검증은 test/style.test.js 가 별도 프로세스로 한다)
-    "\.(css|scss)$": "<rootDir>/test/__mocks__/styleMock.js",
+    "\\.(css|scss)$": "<rootDir>/test/__mocks__/styleMock.js",
   },
   globals: {
     APP_VERSION: packageJson.version,

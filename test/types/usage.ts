@@ -1,5 +1,6 @@
 // 타입 테스트 (tsc -p tsconfig.typecheck.json). 실행하지 않는다.
-import Dialog, { Dialog as NamedDialog, DialogOptions } from "../../types/index";
+import type { DialogOptions, Dialog as NamedDialog } from "../../types/index";
+import Dialog from "../../types/index";
 
 const options: DialogOptions = {
   title: "dialog",

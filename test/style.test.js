@@ -1,7 +1,7 @@
+const { execFileSync } = require("child_process");
 /** @jest-environment node */
 // 스타일 테스트 : SCSS 를 별도 Node 프로세스에서 컴파일해 테마 구조를 검증한다.
 const path = require("path");
-const { execFileSync } = require("child_process");
 
 const root = path.resolve(__dirname, "..");
 let css = "";

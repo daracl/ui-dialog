@@ -32,12 +32,13 @@ npm install @daracl/dialog
 
 # build
 ```
-npm run build        # vite: build:escjs(ESM/CJS) → build:umd(UMD) → mergenclean(병합 · d.ts · 기존 이름 복사)
-npm run dev          # 개발 서버 http://127.0.0.1:5182/uitest/index.html
-npm test             # jest (jsdom)
-npm run lint
-npm run typecheck
-npm run audit:security
+pnpm install         # 패키지 매니저는 pnpm (package.json 의 packageManager)
+pnpm run build       # vite: build:escjs(ESM/CJS) → build:umd(UMD) → mergenclean(병합 · d.ts · 기존 이름 복사)
+pnpm run dev         # 개발 서버 http://127.0.0.1:5182/uitest/index.html
+pnpm test            # jest (jsdom)
+pnpm lint            # ESLint + Stylelint (@daracl/lint-config). 자동 수정은 pnpm lint:fix
+pnpm run typecheck
+pnpm run audit:security
 ```
 
 # 사용방법
@@ -171,5 +172,5 @@ dialogObj.setTheme();          // 해제 → 상위 요소를 따른다
 # 문서
 
 - [마이그레이션 가이드](docs/migration/migration-guide.md)
-- [npm 자동 배포 설정](docs/NPM_PUBLISH.md) · 예제: `npm run dev` → `uitest/index.html`
+- [npm 자동 배포 설정](docs/NPM_PUBLISH.md) · 예제: `pnpm run dev` → `uitest/index.html`
 - [보안 점검](docs/security/security-audit.md) · [테스트 보고서](docs/testing/test-report.md) · [개선 보고서](docs/improvements/improvement-report.md)

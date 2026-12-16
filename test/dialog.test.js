@@ -1,8 +1,7 @@
 // 기능 · 회귀 테스트 (기존 공개 API: Daracl.dialog.create, new Dialog, 옵션, 콜백)
+import packageJson from "../package.json";
 import Dialog, { Dialog as NamedDialog } from "../src/index";
-import { resetDom, key, mouse, trackListeners } from "./helpers/dom";
-
-const packageJson = require("../package.json");
+import { key, mouse, resetDom, trackListeners } from "./helpers/dom";
 
 const wrapperOf = (dlg) => dlg.dialogWrapperElement;
 
@@ -361,7 +360,7 @@ describe("수명주기 · 리소스 정리", () => {
     const docTracker = trackListeners(document);
     try {
       for (let i = 0; i < 200; i++) {
-        const d = Dialog.create({ isModal: i % 2 === 0, title: "t" + i, template: "<p>x</p>", resizable: true, buttons: [{ label: "a", callback() {} }] });
+        const d = Dialog.create({ isModal: i % 2 === 0, title: `t${i}`, template: "<p>x</p>", resizable: true, buttons: [{ label: "a", callback() {} }] });
         d.hide();
         d.show();
         d.destroy();

@@ -6,15 +6,15 @@
 
 1. `main` 에 push 할 때마다 마지막 커밋의 `package.json` `version` 과 직전 커밋(`HEAD^`)의 값을 비교한다.
 2. **버전이 같으면** 설치 · 검증 · 배포 job 전체를 건너뛴다 (`publish` job 이 skipped).
-3. **버전이 바뀌면** Node.js 24 · npm 11 에서 아래를 차례로 실행한다. 하나라도 실패하면 배포하지 않는다.
+3. **버전이 바뀌면** Node.js 24 · pnpm(`package.json` 의 `packageManager`) · npm 11 에서 아래를 차례로 실행한다. 하나라도 실패하면 배포하지 않는다.
    - 이미 게시된 버전인지 확인 (`npm view @daracl/dialog@<version>`)
-   - `npm install` → `npm run lint` → `npm run typecheck` → `npx jest --runInBand --ci` → `npm run build`
+   - `pnpm install --frozen-lockfile` → `pnpm lint` → `pnpm run typecheck` → `pnpm exec jest --runInBand --ci` → `pnpm run build`
    - `npm publish --access public --ignore-scripts` (위에서 빌드했으므로 `prepack` 의 중복 빌드를 생략)
 4. 여러 커밋을 한 번에 push 해도 비교 대상은 마지막 두 커밋이다. 부모가 없는 최초 커밋은 배포하지 않는다.
 
-ui-grid 와 다른 점: 이 저장소는 npm 프로젝트라 yarn 대신 npm 으로 설치 · 실행한다. lint · typecheck 단계를 더했다.
+설치 · 검증 · 빌드는 pnpm, 배포만 npm 으로 한다. ui-grid 와 달리 lint · typecheck 단계를 더했다.
 
-`package-lock.json` 이 `.gitignore` 대상이라 `npm install` 을 쓴다. 의존성의 정확한 버전 재현은 보장되지 않는다. lockfile 을 커밋하면 설치 명령을 `npm ci` 로 바꾼다.
+`pnpm-lock.yaml` 을 커밋하고 `pnpm install --frozen-lockfile` 로 설치하므로 의존성 버전이 재현된다. 의존성을 바꾸면 `pnpm install` 로 lockfile 을 같이 갱신해 커밋한다.
 
 ## 권장: Trusted Publishing (OIDC)
 

@@ -62,6 +62,8 @@
 <!-- ui-common-harness:custom-start -->
 (여기에 이 프로젝트에만 해당하는 규칙을 적는다. 이 구역은 하네스를 다시 적용해도 유지된다.)
 
+- **패키지 매니저는 pnpm** 이다(`packageManager`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`). 위 템플릿 구역의 `npm run ...` 은 `pnpm run ...` 으로 읽는다. `npm install` / `yarn` 을 쓰지 않는다. CI 는 `pnpm install --frozen-lockfile` 이므로 의존성을 바꾸면 lockfile 도 같이 갱신한다.
+- **lint / 포맷**: `pnpm lint`(ESLint + Stylelint, 공통 규칙은 `@daracl/lint-config`), 자동 수정은 `pnpm lint:fix`. Prettier 는 쓰지 않는다(위 "코드 스타일" 의 Prettier 설정은 없어졌다). 포맷은 `eslint.config.mjs` 의 `format`(2칸 · 큰따옴표 · 세미콜론 · 여러 줄 끝 쉼표)을 따른다. `style/` 의 `word-wrap`, 6자리 색상값은 출력 CSS 를 유지하려고 규칙을 꺼 둔 것이다(`stylelint.config.mjs`).
 - **HTML 처리**: DOM 은 `createElement` 로 만든다. 문자열 HTML 은 `Dialog#appendHtml` 한 곳에서만 넣고(`test/source-guard.test.js` 가 검사), title · 버튼 label 은 `@daracl/core/utils` 의 `sanitizeHtml`, url 은 `isSafeUrl` 을 거친다. template 은 신뢰된 HTML 이 기본이며 `sanitize` 옵션으로 바꾼다 (README "HTML 보안").
 - **의존성**: ui-grid 기준. 런타임 `dependencies` 는 `@daracl/core`, `@daracl/ui-style` 만. ESM/CJS(vite.config.mjs)는 core 를 external, UMD(vite.config.umd.mjs)는 번들.
 - **테마**: ui-grid 구조. 전용 값은 `style/themes/_light.scss` · `_dark.scss` 에 추가하고 `ddlg(키)` 로 참조한다. dialog 별 테마는 `theme` 옵션 / `setTheme()` (wrapper · overlay 의 `data-daracl-theme`).
