@@ -22,7 +22,9 @@
 | SEC-10 | 의존성 취약점 (개발 도구) | Medium | 확인됨 | 일부 (불필요 패키지 제거) — 남음 |
 | SEC-11 | 런타임 트리의 sass 하위 패키지 (high 3) | Low | 확인됨 | 미수정 — 남음 |
 | SEC-12 | lockfile 미추적, CI 가 테스트 없이 publish | Medium | 확인됨 | 일부 (ci.yml 추가) — 남음 |
-| SEC-13 | iframe 에 sandbox 없음 | Low | 잠재 | 미수정 — 남음 (호환) |
+| SEC-13 | iframe 에 sandbox 없음 | Low | 잠재 | `sandbox` 옵션 추가 (기본값은 그대로) — 2026-12-16 |
+| SEC-14 | title · label 의 `class` 로 닫기 · 최대화 · resize 동작 가로채기 | Medium | 확인됨 | 수정 — 2026-12-16 |
+| SEC-15 | iframe `url` 에 `mailto:` · `tel:` · `data:image` 허용 | Low | 확인됨 | 수정 — 2026-12-16 |
 
 P0(심각한 데이터 보호 문제)는 발견되지 않았다. 이 라이브러리는 데이터를 저장 · 전송하지 않는다.
 
@@ -163,3 +165,42 @@ P0(심각한 데이터 보호 문제)는 발견되지 않았다. 이 라이브�
 - `package.json` `repository` · `homepage` · `bugs` 를 실제 저장소(`daracl/ui-dialog`)로 수정 (OIDC 는 저장소 정보가 맞아야 한다), `publishConfig` 추가.
 - 남은 일 (사용자): npmjs.com 에 Trusted Publisher 등록, 쓰지 않는 `NPM_DEPLOY_TOKEN` 폐기. 절차는 `docs/NPM_PUBLISH.md`.
 - 검증: YAML 파싱 확인, 버전 비교 스크립트를 로컬에서 실행해 `0.0.7 -> 0.0.8; publish` 출력 확인. **GitHub Actions 실제 실행은 하지 않았다** (push 안 함).
+
+## 2차 점검 (2026-12-16, 기준 커밋 `a0e942f`)
+
+1차 수정(SEC-01 ~ SEC-09)이 유지되는지 다시 확인하고, 남아 있던 항목과 새로 찾은 항목을 처리했다.
+
+### SEC-14 `class` 로 dialog 동작 가로채기 — Medium / 확인됨 / 수정
+
+- 위치: `dialogTemplate()` 의 `dialog.querySelector(".dialog-header .dialog-close")` · `.dialog-maximise`, `initResize()` 의 `querySelectorAll(".resizer")`, `initDrag()` 의 `target.closest(".btn-area")`.
+- 원인: core `sanitizeHtml` 은 `class` 속성을 허용한다(서식용). dialog 는 자기가 만든 요소를 class 선택자로 다시 찾았고, title 은 버튼 영역보다 **앞에** 들어가므로 `querySelector` 가 title 안의 요소를 먼저 잡았다.
+- 영향: 사용자 입력이 title 에 들어가는 앱에서 `<span class="dialog-close">` 를 넣으면 닫기 동작이 그 요소에 붙고 **실제 닫기 버튼은 동작하지 않는다** (최대화도 같다). `class="btn-area"` 는 제목 영역의 drag 를 막고, `class="resizer"` 는 title · template 안의 요소에 resize 동작을 붙인다. 스크립트 실행은 아니지만 UI 동작을 바꾸는 주입이다.
+- 개선: 만든 요소를 변수 · 인스턴스 필드(`headerElement`, `headerButtonArea`, `resizerElements`)로 직접 참조한다. class 선택자로 다시 찾지 않는다.
+- 검증: `security.test.js` › "class 가로채기" 2건. 수정 전 코드에서는 실패하고 수정 후 통과하는 것을 확인했다.
+
+### SEC-15 iframe `url` 의 스킴 — Low / 확인됨 / 수정
+
+- 원인: core `isSafeUrl` 은 링크 · 이미지용 검사라 `mailto:`, `tel:`, `data:image/*` 를 허용한다. iframe 에 쓰면 외부 값으로 메일 · 전화 프로그램 실행을 시도할 수 있다.
+- 개선: `isFrameUrl()` — `isSafeUrl` 통과 + 스킴이 없거나(상대 경로) `http` · `https` 인 것만. 공백 · 제어 문자로 숨긴 스킴(`"\u0001mailto:"`, `"ma\nilto:"`)도 같은 기준으로 본다.
+- **동작 변경**: `url: "mailto:…"` · `"tel:…"` · `"data:image/…"` 는 더 이상 iframe 을 만들지 않고 `console.warn` 을 남긴다. README 의 옵션 설명을 같이 고쳤다.
+- 검증: `security.test.js` › "스킴 제한 · sandbox" 13건.
+
+### SEC-13 iframe sandbox — `sandbox` 옵션 추가
+
+- `sandbox: true` → `sandbox=""`(모든 제한), 문자열 → 허용 토큰. `setAttribute` 로 지정하고 `src` 보다 먼저 넣는다. 지정하지 않으면 붙이지 않는다 (같은 origin 팝업을 쓰는 기존 사용 유지).
+- 남은 위험: 기본값은 sandbox 없음이다. 외부 사이트를 띄우는 앱이 옵션을 지정해야 한다.
+
+### 의존성 (pnpm audit)
+
+- `pnpm audit --prod` : **0건**. SEC-11 의 런타임 high 는 해소됐다.
+- `pnpm audit` (개발 도구 포함) : 33건 (critical 1, high 19, moderate 11, low 2) → **3건 (moderate 3)**. 모두 개발 도구 하위 패키지이며 배포 번들에 들어가지 않는다.
+  - `pnpm update --no-save` 로 `package.json` 범위 안에서 lockfile 의 하위 패키지를 올렸다 (`cross-spawn`, `brace-expansion`, `js-yaml`, `flatted`, `picomatch`, `browserslist`, `semver`, `@babel/*`).
+  - 개발 의존성을 ui-grid 기준으로 정리했다. babel plugin 8개(그중 `plugin-proposal-*` 4개는 deprecated)와 `core-js` 를 제거하고 `@babel/core` · `@babel/preset-env` 만 남겼다 (ui-grid 는 TypeScript 라 ts-jest 를 쓰고, 이 프로젝트는 JavaScript 라 babel-jest 가 ESM → CommonJS 변환에 필요하다). `babel.config.js` 는 `targets: { node: "current" }` 만 둔다. `allowBuilds` 는 ui-grid 처럼 버전까지 지정한다.
+  - 남은 3건: `minimatch@10.2.6`(eslint 10.6.0 하위, 패치 `>=11.0.8`) 2건, `glob@7.2.3`(jest 29 하위, 패치 `>=14.0.6`) 1건. 둘 다 major 가 달라 범위 안에서 올릴 수 없다. ui-grid 도 같은 eslint · jest 버전이므로 `@daracl/lint-config` · jest 를 함께 올릴 때 해소한다.
+
+### 다시 확인하고 바꾸지 않은 것
+
+- `Object.assign({}, defaultOptions, options)` : `JSON.parse` 로 만든 옵션의 `__proto__` 키는 새 옵션 객체의 프로토타입만 바꾸고 `Object.prototype` 을 오염시키지 않는다.
+- `width` · `height` · `zIndex` 는 CSSOM 속성 대입이라 다른 선언을 주입할 수 없다.
+- core `sanitizeHtml` 이 title · label 에서 `img`(http/https) 와 `style`(`url()` · position 제외)을 허용하는 것은 core 정책이다. 사용자 입력 title 로 외부 이미지 요청(추적 픽셀)이 가능하다 — 필요하면 `sanitize` 함수로 더 좁힌다.
+- GitHub Actions 는 태그(`actions/checkout@v5`, `pnpm/action-setup@v6`)로 고정돼 있다. 배포 job 이 `id-token: write` 를 가지므로 커밋 SHA 고정을 권장한다 (미적용).

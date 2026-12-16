@@ -20,8 +20,10 @@ export interface DialogOptions {
   title?: string | Node;
   /** 본문. 문자열은 신뢰된 HTML 로 취급한다 (sanitize: true 이면 정리) */
   template?: string | Node | (() => string | Node);
-  /** iframe 주소. http, https, mailto, tel, 상대 경로만 허용 */
+  /** iframe 주소. http, https, 상대 경로만 허용 */
   url?: string;
+  /** url iframe 의 sandbox 속성. true 는 모든 제한(sandbox=""), 문자열은 허용 토큰. 지정하지 않으면 붙이지 않는다 */
+  sandbox?: boolean | string;
   width?: string | number;
   height?: string | number;
   styleClass?: string;

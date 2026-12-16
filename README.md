@@ -67,7 +67,8 @@ var dialogObj = Daracl.dialog.create({
 |-----|------|-----|-----|
 | title | 제목. 문자열은 sanitize 된다 (HTML 보안 참고) | | string, Node |
 | template | 본문. 문자열은 **신뢰된 HTML** 로 그대로 표시한다 | | string, Node, function |
-| url | iframe 으로 표시할 주소. http, https, mailto, tel, 상대 경로만 | | |
+| url | iframe 으로 표시할 주소. http, https, 상대 경로만 | | |
+| sandbox | url iframe 의 `sandbox` 속성. `true` 는 모든 제한, 문자열은 허용 토큰 | 지정 안 함 | true, "allow-scripts allow-forms" … |
 | width | 넓이. 숫자는 px | 400 | number, "auto", "50%", "150px" … |
 | height | 높이. 숫자는 px | 300 | |
 | styleClass | css class | |  |
@@ -131,7 +132,9 @@ var dialogObj = Daracl.dialog.create({
 | `(html) => string \| Node` | 지정한 함수 | 지정한 함수 |
 
 - **template 에 사용자 입력 · 서버 데이터 같은 신뢰할 수 없는 값을 넣을 때는 `sanitize: true` 를 지정하거나 DOM `Node` 를 넘긴다.** 기본값이 template 을 그대로 두는 이유는 폼(`input`, `button`)을 쓰는 기존 사용을 유지하기 위해서다.
-- `url` 은 http, https, mailto, tel, 상대 경로만 iframe 으로 연다. 그 외(`javascript:` 등)는 열지 않고 `console.warn` 을 남긴다. 외부 사이트를 띄울 때는 `afterOpen` 에서 iframe 에 `sandbox` 를 지정하는 것을 권장한다.
+- `url` 은 http, https, 상대 경로만 iframe 으로 연다. 그 외(`javascript:`, `data:`, `mailto:`, `tel:` 등)는 열지 않고 `console.warn` 을 남긴다.
+- 외부 사이트나 신뢰할 수 없는 주소를 띄울 때는 `sandbox` 옵션을 지정한다. `sandbox: true` 는 스크립트 · 폼 · 팝업 · 상위 창 이동을 모두 막고, 필요한 것만 `"allow-scripts allow-forms"` 처럼 푼다. `allow-scripts` 와 `allow-same-origin` 을 같은 origin 페이지에 함께 주면 sandbox 를 스스로 해제할 수 있으므로 같이 쓰지 않는다.
+- title · 버튼 label 에 넣은 HTML 의 `class` 는 유지되지만, 닫기 · 최대화 · resize 동작은 dialog 가 직접 만든 요소에만 붙는다.
 
 ```js
 Daracl.dialog.create({ title: userName, template: userComment, sanitize: true });

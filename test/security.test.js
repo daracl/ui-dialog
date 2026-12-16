@@ -1,7 +1,7 @@
 // 보안 테스트 : HTML / 속성 / class / URL 주입 방어
 // 공격 페이로드는 jsdom 안에서만 사용한다. jsdom 은 스크립트 · 이미지 리소스를 로드하지 않으므로 DOM 결과(남은 요소 · 속성)로 판정한다.
 import Dialog from "../src/index";
-import { resetDom } from "./helpers/dom";
+import { mouse, resetDom } from "./helpers/dom";
 
 const PAYLOADS = [
   '<img src=x onerror="window.__xss=1">',
@@ -191,6 +191,94 @@ describe("URL (iframe)", () => {
     expect(frame).not.toBeNull();
     expect(frame.getAttribute("src")).toBe(url);
     expect(frame.getAttribute("title")).toBe("frame");
+    d.destroy();
+  });
+});
+
+describe("URL (iframe) : 스킴 제한 · sandbox", () => {
+  let warn;
+  beforeEach(() => {
+    warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    warn.mockRestore();
+    resetDom();
+  });
+
+  it.each(["mailto:a@example.com", "tel:+8210", " MailTo:a@example.com", "\u0001mailto:a@example.com", "ma\nilto:a@example.com", "data:image/png;base64,AAAA"])("링크 · 이미지용 스킴은 iframe 으로 열지 않는다 : %j", (url) => {
+    const d = Dialog.create({ url });
+    expect(d.dialogWrapperElement.querySelector("iframe")).toBeNull();
+    expect(warn).toHaveBeenCalled();
+    d.destroy();
+  });
+
+  it.each(["HTTPS://example.com/", "//example.com/path", "?a=1", "#hash", "./a:b.html"])("http(s) · 상대 경로는 연다 : %s", (url) => {
+    const d = Dialog.create({ url });
+    expect(d.dialogWrapperElement.querySelector("iframe.dialog-frame")).not.toBeNull();
+    d.destroy();
+  });
+
+  it("sandbox 를 지정하지 않으면 속성을 붙이지 않는다 (기존 동작)", () => {
+    const d = Dialog.create({ url: "/page" });
+    expect(d.dialogWrapperElement.querySelector("iframe").hasAttribute("sandbox")).toBe(false);
+    d.destroy();
+  });
+
+  it("sandbox: true 는 모든 제한, 문자열은 허용 토큰으로 지정한다", () => {
+    const strict = Dialog.create({ url: "https://example.com/", sandbox: true });
+    expect(strict.dialogWrapperElement.querySelector("iframe").getAttribute("sandbox")).toBe("");
+    strict.destroy();
+
+    const tokens = Dialog.create({ url: "https://example.com/", sandbox: 'allow-scripts" onload="x' });
+    const frame = tokens.dialogWrapperElement.querySelector("iframe");
+    expect(frame.getAttribute("sandbox")).toBe('allow-scripts" onload="x');
+    expect(frame.hasAttribute("onload")).toBe(false);
+    tokens.destroy();
+  });
+});
+
+describe("class 가로채기 (sanitize 를 통과하는 class 속성)", () => {
+  afterEach(resetDom);
+
+  it("title 의 .dialog-close / .dialog-maximise 가 실제 버튼의 동작을 가로채지 못한다", () => {
+    const d = Dialog.create({ title: '<span class="dialog-close">가짜</span><span class="dialog-maximise">가짜</span>', template: "x" });
+    const w = d.dialogWrapperElement;
+    const fakeClose = w.querySelectorAll(".dialog-header .dialog-close")[0];
+    const realClose = w.querySelector(".dialog-header > .btn-area > .dialog-close");
+    const fakeMax = w.querySelectorAll(".dialog-header .dialog-maximise")[0];
+    const realMax = w.querySelector(".dialog-header > .btn-area > .dialog-maximise");
+    expect(fakeClose).not.toBe(realClose);
+    expect(fakeClose.hasAttribute("role")).toBe(false);
+
+    fakeMax.click();
+    expect(d.isMaximise()).toBe(false);
+    realMax.click();
+    expect(d.isMaximise()).toBe(true);
+    realMax.click();
+
+    fakeClose.click();
+    expect(d.isOpen()).toBe(true);
+    realClose.click();
+    expect(d.isOpen()).toBe(false);
+    d.destroy();
+  });
+
+  it("title 의 .btn-area 가 drag 를 막지 못하고, .resizer 에 resize 동작이 붙지 않는다", () => {
+    const d = Dialog.create({ resizable: true, title: '<span class="btn-area">제목</span><span class="resizer" data-mode="br">r</span>', template: '<div class="resizer" data-mode="br">r</div>' });
+    const w = d.dialogWrapperElement;
+
+    mouse(w.querySelector(".dialog-header .resizer"), "mousedown", { clientX: 10, clientY: 10 });
+    mouse(document, "mouseup");
+    w.classList.remove("transform-disable", "move-on");
+    const width = w.style.width;
+    mouse(w.querySelector(".dialog-content .resizer"), "mousedown", { clientX: 10, clientY: 10 });
+    expect(w.classList.contains("transform-disable")).toBe(false);
+    mouse(document, "mouseup");
+    expect(w.style.width).toBe(width);
+
+    mouse(w.querySelector(".dialog-header > span.btn-area"), "mousedown", { clientX: 10, clientY: 10 });
+    expect(w.classList.contains("move-on")).toBe(true);
+    mouse(document, "mouseup");
     d.destroy();
   });
 });

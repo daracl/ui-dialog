@@ -53,7 +53,8 @@ const FOCUSABLE_SELECTOR = [
  * @typedef {Object} DialogOptions
  * @property {string | Node} [title] - 제목
  * @property {string | Node | (() => string | Node)} [template] - 본문. 문자열은 신뢰된 HTML 로 취급한다 (sanitize 옵션 참고)
- * @property {string} [url] - iframe 으로 표시할 주소. http, https, mailto, tel, 상대 경로만 허용한다
+ * @property {string} [url] - iframe 으로 표시할 주소. http, https, 상대 경로만 허용한다
+ * @property {boolean | string} [sandbox] - url iframe 의 sandbox 속성. true 는 모든 제한(sandbox=""), 문자열은 허용 토큰("allow-scripts allow-forms" 등). 지정하지 않으면 sandbox 를 붙이지 않는다
  * @property {string | number} [width = 400] - 넓이
  * @property {string | number} [height = 300] - 높이
  * @property {string} [styleClass] - css class
@@ -126,6 +127,20 @@ function dialogHiddenElement() {
   }
 
   return hiddenElement;
+}
+
+/**
+ * iframe 으로 열 수 있는 주소인지 검사한다. core 의 isSafeUrl 을 통과한 것 중 http, https, 상대 경로만 허용한다.
+ * (isSafeUrl 이 링크 · 이미지용으로 허용하는 mailto, tel, data:image 는 iframe 에서 외부 프로그램 실행 · 문서 삽입 경로가 되므로 막는다)
+ * @param {string} url
+ * @returns {boolean}
+ */
+function isFrameUrl(url) {
+  if (!isSafeUrl(url)) return false;
+  // 브라우저가 URL 을 해석할 때 버리는 공백 · 제어 문자를 지우고 스킴을 본다.
+  const value = url.replace(/[\u0000-\u001F\u007F\s]+/g, ""); // eslint-disable-line no-control-regex
+  const match = /^([a-z][a-z0-9+.-]*):/i.exec(value);
+  return !match || /^https?$/i.test(match[1]);
 }
 
 /**
@@ -419,7 +434,8 @@ export default class Dialog {
   /** 사이즈 조절 초기화 */
   initResize() {
     const dialogElement = this.dialogWrapperElement;
-    const reslzeElement = this.dialogWrapperElement.querySelectorAll(".resizer");
+    // 직접 만든 resizer 만 쓴다. (title · template 안의 같은 class 요소에 동작을 붙이지 않는다)
+    const reslzeElement = this.resizerElements || [];
 
     let dialogWidth, dialogHeight;
     let startX, startY;
@@ -530,7 +546,8 @@ export default class Dialog {
    */
   initDrag() {
     const dialogElement = this.dialogWrapperElement;
-    const dragElement = this.dialogWrapperElement.querySelector(".dialog-header");
+    const dragElement = this.headerElement;
+    const headerButtonArea = this.headerButtonArea;
 
     if (!dragElement) return;
 
@@ -549,7 +566,7 @@ export default class Dialog {
       }
 
       // 최대화 / 닫기 버튼은 drag 를 시작하지 않는다.
-      if (target.closest && target.closest(".btn-area")) {
+      if (headerButtonArea && headerButtonArea.contains(target)) {
         return true;
       }
 
@@ -650,6 +667,16 @@ export default class Dialog {
     const enableHeader = options.enableHeader !== false;
     const enableFooter = options.enableFooter !== false;
     const dialog = document.createElement("div");
+    /** @type {HTMLElement | null} */
+    let maxButton = null;
+    /** @type {HTMLElement | null} */
+    let closeButton = null;
+    /** 직접 만든 header. querySelector 로 다시 찾지 않는다 (title · label · template 의 class 로 가로챌 수 없게 한다) @type {HTMLElement | null} */
+    this.headerElement = null;
+    /** @type {HTMLElement | null} */
+    this.headerButtonArea = null;
+    /** @type {HTMLElement[]} */
+    this.resizerElements = [];
 
     dialog.className = "daracl-dialog";
     addClassNames(dialog, options.styleClass ?? "");
@@ -668,7 +695,7 @@ export default class Dialog {
       btnArea.className = "btn-area";
 
       if (options.enableMaxButton) {
-        const maxButton = document.createElement("span");
+        maxButton = document.createElement("span");
         maxButton.className = "dialog-maximise";
         maxButton.setAttribute("aria-label", "Maximize");
         maxButton.setAttribute("title", "Maximize");
@@ -676,7 +703,7 @@ export default class Dialog {
       }
 
       if (options.enableCloseButton) {
-        const closeButton = document.createElement("span");
+        closeButton = document.createElement("span");
         closeButton.className = "dialog-close";
         closeButton.setAttribute("aria-label", "Close");
         closeButton.setAttribute("title", "Close");
@@ -685,6 +712,8 @@ export default class Dialog {
 
       header.appendChild(btnArea);
       dialog.appendChild(header);
+      this.headerElement = header;
+      this.headerButtonArea = btnArea;
     }
 
     const body = document.createElement("div");
@@ -704,9 +733,15 @@ export default class Dialog {
 
     if (options.url) {
       const url = String(options.url);
-      if (isSafeUrl(url)) {
+      if (isFrameUrl(url)) {
         const frame = document.createElement("iframe");
         frame.className = "dialog-frame";
+        // sandbox 는 src 보다 먼저 지정해야 첫 로드부터 적용된다.
+        if (options.sandbox === true) {
+          frame.setAttribute("sandbox", "");
+        } else if (typeof options.sandbox === "string") {
+          frame.setAttribute("sandbox", options.sandbox);
+        }
         // 속성 문자열을 만들지 않고 DOM 속성으로 지정한다.
         frame.src = url;
         if (typeof options.title === "string") frame.title = (this.dialogWrapperElement.getAttribute("aria-label") || "").slice(0, 200);
@@ -766,19 +801,18 @@ export default class Dialog {
         resizer.className = `resizer ${className}`;
         resizer.setAttribute("data-mode", mode);
         dialog.appendChild(resizer);
+        this.resizerElements.push(resizer);
       });
     }
 
     this.dialogWrapperElement.appendChild(dialog); // Append the dialog element
 
-    const maxButton = /** @type {HTMLElement | null} */ (dialog.querySelector(".dialog-header .dialog-maximise"));
     if (maxButton) {
       this.bindButton(maxButton, "click", () => {
         this.maximise();
       });
     }
 
-    const closeButton = /** @type {HTMLElement | null} */ (dialog.querySelector(".dialog-header .dialog-close"));
     if (closeButton) {
       this.bindButton(closeButton, "click", () => {
         this.hide();
@@ -1006,6 +1040,9 @@ export default class Dialog {
     }
 
     this.dialogWrapperElement = null;
+    this.headerElement = null;
+    this.headerButtonArea = null;
+    this.resizerElements = [];
     this.options = null;
     this.idx = -1;
   };

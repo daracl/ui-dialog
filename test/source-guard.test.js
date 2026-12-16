@@ -31,5 +31,8 @@ describe("src 위험 API 사용 금지", () => {
     const code = read("dialog.js");
     expect(code.indexOf("isSafeUrl(url)")).toBeGreaterThan(-1);
     expect(code.indexOf("isSafeUrl(url)")).toBeLessThan(code.indexOf("frame.src = url"));
+    // iframe 은 isSafeUrl 에 스킴 제한을 더한 isFrameUrl 을 통과해야 한다.
+    expect(code.indexOf("if (isFrameUrl(url)) {")).toBeGreaterThan(-1);
+    expect(code.indexOf("if (isFrameUrl(url)) {")).toBeLessThan(code.indexOf("frame.src = url"));
   });
 });

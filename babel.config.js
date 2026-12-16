@@ -1,38 +1,5 @@
+// jest(babel-jest) 전용 설정이다. 빌드는 vite 가 하고 babel 을 쓰지 않는다.
+// 테스트는 현재 Node 에서만 실행되므로 ESM → CommonJS 변환만 필요하다. (브라우저 대상 polyfill · 문법 변환 plugin 은 두지 않는다)
 module.exports = {
-  presets: [
-    [
-      "@babel/preset-env",
-      {
-        corejs: { version: 3 },
-        debug: true,
-        useBuiltIns: "usage",
-        targets: {
-          edge: "17",
-          firefox: "60",
-          chrome: "67",
-          safari: "11.1",
-          ie: "11",
-        },
-      },
-    ],
-  ],
-  plugins: [
-    "@babel/plugin-transform-arrow-functions",
-    "@babel/plugin-transform-block-scoping",
-    "@babel/plugin-transform-strict-mode",
-    /*
-    [
-      "@babel/plugin-transform-strict-mode",
-      {
-        strict: false,
-      },
-    ],
-*/
-    "@babel/plugin-proposal-class-properties",
-    "@babel/plugin-syntax-dynamic-import",
-    "@babel/plugin-proposal-nullish-coalescing-operator",
-    "@babel/plugin-proposal-object-rest-spread",
-    "@babel/plugin-proposal-optional-chaining",
-
-  ],
+  presets: [["@babel/preset-env", { targets: { node: "current" } }]],
 };

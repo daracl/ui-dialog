@@ -49,11 +49,13 @@
 
     <section class="example-content">
       <h2>iframe url</h2>
-      <p><code>url</code> 은 http · https · mailto · tel · 상대 경로만 연다. 그 외는 iframe 을 만들지 않고 <code>console.warn</code> 을 남긴다.</p>
+      <p><code>url</code> 은 http · https · 상대 경로만 연다. 그 외는 iframe 을 만들지 않고 <code>console.warn</code> 을 남긴다.</p>
       <div class="actions">
         <button type="button" data-url="./basic.html">상대 경로 (허용)</button>
         <button type="button" data-url="javascript:parent.__xss('url')">javascript: (차단)</button>
         <button type="button" data-url="data:text/html,&lt;script&gt;parent.__xss('data')&lt;/script&gt;">data:text/html (차단)</button>
+        <button type="button" data-url="mailto:test@example.com">mailto: (차단)</button>
+        <button type="button" data-url="./basic.html" data-sandbox="">상대 경로 + sandbox: true (스크립트 차단)</button>
       </div>
     </section>
 
@@ -110,7 +112,7 @@
       btn.addEventListener("click", () => {
         const warn = console.warn;
         console.warn = (msg) => log(`console.warn : ${msg}`);
-        const d = Dialog.create({ title: btn.textContent, url: btn.dataset.url, width: 560, height: 360, resizable: true });
+        const d = Dialog.create({ title: btn.textContent, url: btn.dataset.url, sandbox: btn.dataset.sandbox === undefined ? undefined : btn.dataset.sandbox || true, width: 560, height: 360, resizable: true });
         console.warn = warn;
         log(`iframe ${d.dialogWrapperElement.querySelectorAll("iframe").length}개`);
       })
