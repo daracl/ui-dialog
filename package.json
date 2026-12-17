@@ -1,6 +1,6 @@
 {
   "name": "@daracl/dialog",
-  "version": "0.0.11",
+  "version": "0.0.12",
   "sideEffects": [
     "*.scss",
     "*.css"
@@ -57,7 +57,7 @@
     "node": "^20.19.0 || >=22.12.0"
   },
   "dependencies": {
-    "@daracl/core": "^0.0.15",
+    "@daracl/core": "^0.0.16",
     "@daracl/ui-style": "^0.0.8"
   },
   "editor.formatOnSave": true,
